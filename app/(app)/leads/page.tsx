@@ -3,11 +3,11 @@ import type { Metadata } from 'next';
 import Icon from '@/components/Icon';
 import { CopyButton, StatusButtons } from '@/components/LeadActions';
 import { getData, isDemo } from '@/lib/sheets';
-import { byScore, handle, displayName, identity, fmtDate, isOpen, isSupport, daysAgo } from '@/lib/data';
+import { byScore, byNewest, handle, displayName, identity, fmtDate, isOpen, isSupport, daysAgo } from '@/lib/data';
 import type { Lead } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Leads' };
-type SP = Promise<{ view?: string; platform?: string; min?: string; id?: string }>;
+type SP = Promise<{ view?: string; platform?: string; min?: string; id?: string; sort?: string }>;
 
 const SHORT: Record<string, string> = { 'Asking for recommendations': 'Asking', 'Looking for alternatives': 'Leaving', 'Comparing': 'Comparing', 'Complaining': 'Complaint', 'Praising': 'Praise', 'Other': 'Other' };
 const VIEWS = [{ k: 'open', label: 'Unanswered' }, { k: 'support', label: 'Reputation' }, { k: 'done', label: 'Handled' }, { k: 'all', label: 'All' }];
@@ -17,6 +17,7 @@ export default async function Leads({ searchParams }: { searchParams: SP }) {
   const view = VIEWS.some(v => v.k === sp.view) ? sp.view! : 'open';
   const platform = ['X', 'Reddit'].includes(sp.platform || '') ? sp.platform! : 'all';
   const min = [0, 40, 60, 80].includes(Number(sp.min)) ? Number(sp.min) : view === 'all' ? 0 : 40;
+  const sort = sp.sort === 'score' ? 'score' : 'new';
   const ds = await getData();
   let rows = ds.leads.filter(l => {
     if (platform !== 'all' && !(platform === 'Reddit' ? /reddit|hacker/i.test(l.platform) : l.platform === platform)) return false;
@@ -25,12 +26,12 @@ export default async function Leads({ searchParams }: { searchParams: SP }) {
     if (view === 'support') return isOpen(l) && (isSupport(l) || (/zapmail/i.test(`${l.product} ${l.snippet}`) && l.sentiment === 'Negative'));
     if (view === 'done') return !isOpen(l);
     return true;
-  }).sort(byScore);
+  }).sort(sort === 'score' ? byScore : byNewest);
   const selected: Lead | undefined = ds.leads.find(l => l.id === sp.id) || rows[0];
   const href = (p: Record<string, string | number | undefined>) => {
-    const q = new URLSearchParams(); const m = { view, platform, min, id: undefined as string | undefined, ...p };
+    const q = new URLSearchParams(); const m = { view, platform, min, sort, id: undefined as string | undefined, ...p };
     if (m.view !== 'open') q.set('view', String(m.view)); if (m.platform !== 'all') q.set('platform', String(m.platform));
-    if (m.min !== (m.view === 'all' ? 0 : 40)) q.set('min', String(m.min)); if (m.id) q.set('id', String(m.id));
+    if (m.min !== (m.view === 'all' ? 0 : 40)) q.set('min', String(m.min)); if (m.sort === 'score') q.set('sort', 'score'); if (m.id) q.set('id', String(m.id));
     const s = q.toString(); return '/leads' + (s ? '?' + s : '');
   };
   const demo = isDemo();
@@ -40,6 +41,7 @@ export default async function Leads({ searchParams }: { searchParams: SP }) {
         <div className="pane seg" role="tablist" aria-label="Status">{VIEWS.map(v => <Link key={v.k} href={href({ view: v.k })} role="tab" aria-selected={view === v.k} className={`btn${view === v.k ? ' on' : ' ghost'}`}>{v.label}</Link>)}</div>
         <div className="pane seg" aria-label="Platform">{[['all', 'All platforms'], ['X', 'X'], ['Reddit', 'Reddit']].map(([k, l]) => <Link key={k} href={href({ platform: k })} className={`btn${platform === k ? ' on' : ' ghost'}`}>{l}</Link>)}</div>
         <div className="pane seg" aria-label="Minimum score">{[0, 40, 60, 80].map(m => <Link key={m} href={href({ min: m })} className={`btn${min === m ? ' on' : ' ghost'}`}>{m ? `${m}+` : 'Any'}</Link>)}</div>
+        <div className="pane seg" aria-label="Sort">{[['new', 'Newest'], ['score', 'Highest score']].map(([k, l]) => <Link key={k} href={href({ sort: k })} className={`btn${sort === k ? ' on' : ' ghost'}`}>{l}</Link>)}</div>
         <span className="spacer" /><span className="mono faint" style={{ fontSize: 12 }}>{rows.length} {rows.length === 1 ? 'post' : 'posts'}</span>
       </div>
       <div className="split">

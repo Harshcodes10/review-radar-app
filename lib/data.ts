@@ -32,6 +32,8 @@ export function overview(ds: Dataset) {
   return { week, hot, warm, reputation, leadsWeek, answered, answeredPct: leadsWeek.length ? Math.round(100 * answered / leadsWeek.length) : 0, days, sov, brief, weekly, changedToday, alert };
 }
 export const byScore = (a: Lead, b: Lead) => b.score - a.score || t(b.date) - t(a.date);
+/** Newest day first; within the same day, highest score first. */
+export const byNewest = (a: Lead, b: Lead) => t(b.date) - t(a.date) || b.score - a.score;
 export type Overview = ReturnType<typeof overview>;
 
 export function reviewStats(ds: Dataset) {
