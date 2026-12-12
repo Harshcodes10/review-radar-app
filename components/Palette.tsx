@@ -7,7 +7,7 @@ import { setLeadStatus } from '@/app/actions';
 export type PaletteLead = { id: string; handle: string; snippet: string; score: number; reply: string; link: string };
 type Item = { id: string; group: string; icon: string; label: string; meta?: string; run: () => void | Promise<void> };
 
-export default function Palette({ leads, sheetUrl }: { leads: PaletteLead[]; sheetUrl: string }) {
+export default function Palette({ leads, sheetUrl, readOnly = false }: { leads: PaletteLead[]; sheetUrl: string; readOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
@@ -34,7 +34,7 @@ export default function Palette({ leads, sheetUrl }: { leads: PaletteLead[]; she
     if (top) {
       base.push({ id: 'copy', group: 'Quick actions', icon: 'copy', label: `Copy reply for ${top.handle}`, meta: `score ${top.score}`, run: async () => { try { await navigator.clipboard.writeText(top.reply); setNote('Reply copied'); } catch { setNote('Copy blocked by the browser'); } setTimeout(() => setOpen(false), 700); } });
       if (top.link) base.push({ id: 'open', group: 'Quick actions', icon: 'ext', label: `Open ${top.handle}’s post`, meta: 'new tab', run: () => { window.open(top.link, '_blank', 'noopener'); setOpen(false); } });
-      base.push({ id: 'replied', group: 'Quick actions', icon: 'check', label: `Mark ${top.handle} as replied`, meta: 'updates sheet', run: () => start(async () => { await setLeadStatus(top.id, 'Replied'); setNote('Marked as replied'); router.refresh(); setTimeout(() => setOpen(false), 700); }) });
+      if (!readOnly) base.push({ id: 'replied', group: 'Quick actions', icon: 'check', label: `Mark ${top.handle} as replied`, meta: 'updates sheet', run: () => start(async () => { await setLeadStatus(top.id, 'Replied'); setNote('Marked as replied'); router.refresh(); setTimeout(() => setOpen(false), 700); }) });
     }
     base.push({ id: 'refresh', group: 'Quick actions', icon: 'refresh', label: 'Refresh data now', meta: 'from the sheet', run: () => { router.refresh(); setOpen(false); } });
     if (sheetUrl) base.push({ id: 'sheet', group: 'Quick actions', icon: 'sheet', label: 'Open the Google Sheet', meta: 'new tab', run: () => { window.open(sheetUrl, '_blank', 'noopener'); setOpen(false); } });

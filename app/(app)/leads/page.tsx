@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Icon from '@/components/Icon';
 import { CopyButton, StatusButtons } from '@/components/LeadActions';
 import { getData, isDemo } from '@/lib/sheets';
+import { auth, demoBypass } from '@/auth';
 import { byScore, byNewest, handle, displayName, identity, fmtDate, isOpen, isSupport, daysAgo } from '@/lib/data';
 import type { Lead } from '@/lib/types';
 
@@ -35,6 +36,8 @@ export default async function Leads({ searchParams }: { searchParams: SP }) {
     const s = q.toString(); return '/leads' + (s ? '?' + s : '');
   };
   const demo = isDemo();
+  const session = demoBypass() ? null : await auth();
+  const readOnly = !session?.user && !demoBypass();
   return (
     <>
       <div className="toolbar">
@@ -65,14 +68,14 @@ export default async function Leads({ searchParams }: { searchParams: SP }) {
             </table>)}
         </div>
         <aside className="narrow pane rise" aria-label="Selected lead" style={{ padding: 20, animationDelay: '100ms', position: 'sticky', top: 16 }}>
-          {!selected ? <div className="empty">Select a lead to see the reply.</div> : <LeadPanel l={selected} demo={demo} />}
+          {!selected ? <div className="empty">Select a lead to see the reply.</div> : <LeadPanel l={selected} demo={demo} readOnly={readOnly} />}
         </aside>
       </div>
     </>
   );
 }
 
-function LeadPanel({ l, demo }: { l: Lead; demo: boolean }) {
+function LeadPanel({ l, demo, readOnly }: { l: Lead; demo: boolean; readOnly: boolean }) {
   const hot = l.score >= 80; const kind = isSupport(l) ? 'Support' : hot ? 'Hot lead' : l.score >= 60 ? 'Warm lead' : 'Post';
   const facts = l.notes.split(' · ').filter(n => n && !/^Found via/i.test(n));
   return (
@@ -92,7 +95,7 @@ function LeadPanel({ l, demo }: { l: Lead; demo: boolean }) {
       </div>
       <div className="mono faint" style={{ fontSize: 11, marginTop: 8 }}>Check the reply, then post it from a named Zapmail account.</div>
       <div className="lbl" style={{ marginTop: 18 }}>3 · Log it</div>
-      <div style={{ marginTop: 8 }}><StatusButtons key={l.id} id={l.id} status={l.status} demo={demo} /></div>
+      <div style={{ marginTop: 8 }}>{readOnly ? <div className="mono faint" style={{ fontSize: 12 }}>Status: {l.status || 'New'} · <a href="/login">sign in</a> to update</div> : <StatusButtons key={l.id} id={l.id} status={l.status} demo={demo} />}</div>
       {(l.bio || l.website) && (
         <details style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
           <summary className="lbl" style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', listStyle: 'none' }}><span className="chev"><Icon name="chev" size={13} /></span>About this person</summary>

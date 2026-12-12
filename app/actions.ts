@@ -1,5 +1,5 @@
 'use server';
-import { auth, authBypassed, isAllowed } from '@/auth';
+import { auth, demoBypass, isAllowed } from '@/auth';
 import { updateLead } from '@/lib/sheets';
 import { revalidatePath } from 'next/cache';
 
@@ -7,7 +7,7 @@ const STATUSES = ['New', 'Replied', 'In DM', 'Not relevant'] as const;
 const OWNERS = ['Growth', 'Support', 'Product', ''] as const;
 
 async function guard() {
-  if (authBypassed()) return;
+  if (demoBypass()) return; // the public window is read-only: writes always need a signed-in, allowed user
   const session = await auth();
   if (!isAllowed(session?.user?.email)) throw new Error('Not allowed');
 }

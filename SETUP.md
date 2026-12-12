@@ -45,3 +45,9 @@ Do **not** set `DEMO_MODE` or `AUTH_DISABLED` in Vercel.
 ## Giving the team access
 
 Add their emails to `ALLOWED_EMAILS` (or their domain to `ALLOWED_DOMAINS`) in Vercel and redeploy. While the OAuth consent screen is in Testing mode, also add them as test users, or publish the consent screen.
+
+## Temporary public view (for a demo or a recording)
+
+1. Vercel → project → **Settings → Environment Variables** → add `PUBLIC_ACCESS_UNTIL` with an end time, for example `2026-12-12T13:00:00+05:30` (India time).
+2. **Deployments → ⋯ on the latest → Redeploy** so the change takes effect.
+3. Until that time anyone with the link can view the app, read-only: a banner says so, and lead statuses can't be changed. Afterwards the app asks for sign-in again by itself. Delete the variable when you no longer need it.
